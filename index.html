@@ -31,7 +31,7 @@ h1{font-size:clamp(30px,7vw,42px)}h2{font-size:22px}h3{font-size:17px;font-weigh
 .chk{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:transparent;cursor:pointer;display:grid;place-items:center;color:#fff}
 .chk:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .on .chk{background:var(--acc);border-color:var(--acc)}
-.on .nm{text-decoration:line-through;color:var(--mut)}
+.on .nm{color:var(--mut)}
 .nm{font-weight:500}
 .sr{font-family:Rubik;font-weight:700;font-size:20px;color:var(--steel);white-space:nowrap}
 .tip{font-size:13px;color:var(--mut);margin-top:2px}
@@ -71,6 +71,18 @@ nav button.on{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
 .pop{animation:pop .35s ease}
 @keyframes pop{from{transform:scale(.96);opacity:.4}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.pop{animation:none}}
+.pic{flex:none;width:84px;height:68px;border-radius:12px;background:var(--bg);color:var(--steel);display:grid;place-items:center;padding:4px}
+.pic svg{width:100%;height:100%}
+.exh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.rate{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.rb{flex:1;min-width:0;white-space:nowrap;padding:0 6px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);font:500 15px Rubik,sans-serif;cursor:pointer}
+.rb.on.e{background:#1f8a5b;border-color:#1f8a5b;color:#fff}
+.rb.on.o{background:var(--steel);border-color:var(--steel);color:var(--bg)}
+.rb.on.f{background:var(--acc);border-color:var(--acc);color:#fff}
+.chg{list-style:none;margin:8px 0 0;padding:0}
+.chg li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.chg li:first-child{border-top:0}
+.chg b{font-family:Rubik;white-space:nowrap}.chg .up{color:#1f8a5b}.chg .dn{color:var(--acc)}
 </style>
 </head>
 <body>
@@ -87,45 +99,117 @@ const DAYN=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
 const DAYL=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
 const LEVELS=['טאק','אדוונס טאק','רגל אחת','סטראדל','פרונט מלא'];
 const TOTAL=24;
-const W={id:'sp',n:'מתח שכמות (חימום)',s:2,r:'8',tip:'ידיים ישרות, מושכים רק עם השכמות למטה'};
-const P={
- 1:{A:[W,{id:'slow',n:'מתח איטי 3-1-4',s:4,r:'5',key:'pull',tip:'3 שנ׳ עלייה, שנייה למעלה, 4 שנ׳ ירידה'},{id:'dip',n:'מקבילים',s:3,r:'10'},{id:'hol',n:'Hollow hold',s:3,r:'20–30 שנ׳'}],
-    B:[W,{id:'hang',n:'תלייה אקטיבית',s:3,r:'20 שנ׳',tip:'שכמות למטה, ידיים ישרות'},{id:'fl',n:'FL',s:6,r:'עד 10 שנ׳',key:'hold',tip:'90 שנ׳ מנוחה. לא מחזיק 3 שנ׳? עלה לתלייה הפוכה ורד לאט לטאק, 5 ירידות'},{id:'row',n:'חתירה אוסטרלית מתחת למקבילים',s:3,r:'10'},{id:'kr',n:'ברכיים לחזה בתלייה',s:3,r:'10'}],
-    C:[W,{id:'vol',n:'מתח נפח',s:5,pct:.6,key:'pull',tip:'90 שנ׳ מנוחה'},{id:'fl',n:'FL',s:4,r:'מקס׳',key:'hold',tip:'עוצרים כשהצורה נשברת'},{id:'dipm',n:'מקבילים',s:3,r:'מקס׳ פחות 2'}]},
- 2:{A:[W,{id:'exp',n:'מתח מתפרץ, חזה לבר',s:5,r:'3'},{id:'arc',n:'ארצ׳ר מתח (או רק הירידה)',s:3,r:'3 לכל צד'},{id:'dips',n:'מקבילים איטיים',s:3,r:'8'},{id:'hol',n:'Hollow hold',s:3,r:'30 שנ׳'}],
-    B:[W,{id:'fl',n:'FL',s:6,r:'10–12 שנ׳',key:'hold'},{id:'flp',n:'Tuck front lever pulls',s:4,r:'5',tip:'מתלייה מושכים לטאק פרונט עם ידיים ישרות'},{id:'lr',n:'הרמות רגליים ישרות בתלייה',s:3,r:'8'}],
-    C:[W,{id:'vol',n:'מתח נפח',s:5,pct:.7,key:'pull'},{id:'tr',n:'טאק חתירות',s:3,r:'5',tip:'חתירה כשאתה בתנוחת פרונט'},{id:'fl',n:'FL',s:4,r:'מקס׳',key:'hold'}]}
+const X={
+ sp:{n:'מתח שכמות (חימום)',s:2,b:8,u:'w',tip:'ידיים ישרות, מושכים רק עם השכמות למטה',pic:'hang'},
+ slow:{n:'מתח איטי 3-1-4',s:4,b:5,u:'r',cap:10,tip:'3 שנ׳ עלייה, שנייה למעלה, 4 שנ׳ ירידה',pic:'pull'},
+ dip:{n:'מקבילים',s:3,b:10,u:'r',cap:20,tip:'יורדים עד מרפק ב־90°',pic:'dip'},
+ hol:{n:'Hollow hold',s:3,b:20,u:'s',cap:60,tip:'גב תחתון צמוד לרצפה, ידיים ורגליים מורמות',pic:'hollow'},
+ hang:{n:'תלייה אקטיבית',s:3,b:20,u:'s',cap:45,tip:'שכמות למטה, ידיים ישרות',pic:'hang'},
+ fl:{n:'FL',s:6,b:6,u:'f',cap:15,min:3,tip:'ידיים נעולות, גב ישר, 90 שנ׳ מנוחה בין החזקות',pic:'fl'},
+ row:{n:'חתירה אוסטרלית מתחת למקבילים',s:3,b:10,u:'r',cap:20,tip:'גוף ישר, מושכים חזה למוט',pic:'row'},
+ kr:{n:'ברכיים לחזה בתלייה',s:3,b:10,u:'r',cap:20,tip:'בלי תנופה',pic:'knee'},
+ vol:{n:'מתח נפח',s:5,u:'v',tip:'90 שנ׳ מנוחה בין סטים',pic:'pull'},
+ dipm:{n:'מקבילים (נפח)',s:3,b:8,u:'r',cap:20,pic:'dip'},
+ exp:{n:'מתח מתפרץ, חזה לבר',s:5,b:3,u:'r',cap:6,tip:'עולים הכי מהר שאפשר',pic:'pull'},
+ arc:{n:'ארצ׳ר מתח (או רק הירידה)',s:3,b:3,u:'r',cap:6,suf:' לכל צד',tip:'יד אחת מושכת, השנייה ישרה לצד',pic:'archer'},
+ dips:{n:'מקבילים איטיים',s:3,b:8,u:'r',cap:15,tip:'3 שנ׳ ירידה',pic:'dip'},
+ hol2:{n:'Hollow hold',s:3,b:30,u:'s',cap:60,pic:'hollow'},
+ flp:{n:'Tuck front lever pulls',s:4,b:5,u:'r',cap:10,tip:'מתלייה מושכים לטאק פרונט עם ידיים ישרות',pic:'fl0'},
+ lr:{n:'הרמות רגליים ישרות בתלייה',s:3,b:8,u:'r',cap:15,tip:'רגליים עד גובה המותניים לפחות',pic:'legs'},
+ tr:{n:'טאק חתירות',s:3,b:5,u:'r',cap:10,tip:'בתנוחת טאק פרונט, מושכים חזה למוט',pic:'fl0'},
+ tp:{n:'מקסימום מתח נקיות',u:'t',k:'חזרות',pic:'pull'},
+ th:{n:'החזקת טאק פרונט',u:'t',k:'שניות',tip:'ברכיים לחזה, גב מקביל לרצפה',pic:'fl0'},
+ ta:{n:'אדוונס טאק (רק אם טאק מעל 15 שנ׳)',u:'t',k:'שניות',pic:'fl1'}
 };
-const TEST=[W,{id:'tp',n:'מקסימום מתח נקיות',s:1,r:'מקס׳',key:'pull',tip:'רשום כמה עשית'},{id:'th',n:'החזקת טאק פרונט',s:1,r:'מקס׳ שנ׳',key:'hold',tip:'ברכיים לחזה, גב מקביל לרצפה'},{id:'ta',n:'אדוונס טאק (רק אם טאק מעל 15 שנ׳)',s:1,r:'מקס׳ שנ׳',key:'hold2'}];
-const NAMES={A:'כוח מתח',B:'פרונט לבר',C:'נפח',T:'מבחן'};
+const P={
+ 1:{A:[['sp'],['slow'],['dip'],['hol']],B:[['sp'],['hang'],['fl'],['row'],['kr']],C:[['sp'],['vol',5,.6],['fl',4],['dipm']]},
+ 2:{A:[['sp'],['exp'],['arc'],['dips'],['hol2']],B:[['sp'],['fl'],['flp'],['lr']],C:[['sp'],['vol',5,.7],['tr'],['fl',4]]}
+};
+const TEST=[['sp'],['tp'],['th'],['ta']];
+const NAMES={A:'כוח מתח',B:'פרונט לבר',C:'נפח'};
+const STEP={r:{e:2,o:1,f:-1},s:{e:5,o:2,f:-3},f:{e:2,o:1,f:-1},v:{e:1,o:0,f:-1}};
+const RT=[['e','קל'],['o','עמדתי'],['f','לא עמדתי']];
 
 const pad=n=>String(n).padStart(2,'0');
 const dk=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fresh=()=>({v:1,t:0,days:[0,2,4],max:null,level:0,log:{},extra:''});
-let S=fresh(),tab='today',timer=null;
+const fresh=()=>({v:2,t:0,days:[0,2,4],max:null,level:0,log:{},extra:'',tgt:{},fs:{},gapFor:''});
+let S=fresh(),tab='today',ref=null,timer=null,gapNote='';
 try{const l=JSON.parse(localStorage.getItem('fl-plan')||'null');if(l&&l.v)S=Object.assign(fresh(),l)}catch(e){}
 
-function meta(n){
-  if(n===1||n===TOTAL)return{n,type:'T',week:n===1?1:8,title:n===1?'מבחן פתיחה':'מבחן סיום',list:TEST,deload:false};
-  const type=['A','B','C'][(n-2)%3],week=Math.ceil(n/3),ph=week<=4?1:2,deload=week===4||week===8;
-  return{n,type,week,title:'אימון '+type+' · '+NAMES[type],list:P[ph][type],deload,ph};
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const mn=id=>X[id].min??Math.max(1,Math.ceil((X[id].b||3)*.6));
+function tgt(id,pct){
+  if(id==='vol')return Math.max(3,Math.round((S.max||8)*(pct||.6))+(S.tgt.vol||0));
+  return S.tgt[id]??X[id].b;
 }
+function meta(n){
+  const mk=a=>a.map(([id,s,pct])=>Object.assign({id},X[id],{s:s??X[id].s,pct}));
+  if(n===1||n===TOTAL)return{n,type:'T',week:n===1?1:8,title:n===1?'מבחן פתיחה':'מבחן סיום',list:mk(TEST),deload:false};
+  const type=['A','B','C'][(n-2)%3],week=Math.ceil(n/3),ph=week<=4?1:2,deload=week===4||week===8;
+  return{n,type,week,title:'אימון '+type+' · '+NAMES[type],list:mk(P[ph][type]),deload,ph};
+}
+const unit=e=>e.u==='s'||e.u==='f'?' שנ׳':(e.suf||'');
 function sr(e,m){
-  let s=m.deload&&e.id!=='sp'?Math.ceil(e.s/2):e.s;
-  let r=e.pct?(S.max?Math.max(3,Math.round(S.max*e.pct))+'':Math.round(e.pct*100)+'% מהמקס׳'):e.r;
-  return s===1?r:s+' × '+r;
+  if(e.u==='t')return'מקס׳';
+  const s=m.deload&&e.u!=='w'?Math.ceil(e.s/2):e.s;
+  const r=e.u==='w'?e.b:tgt(e.id,e.pct)+unit(e);
+  return s+' × '+r;
 }
 const exName=e=>e.n==='FL'?'פרונט · '+LEVELS[S.level]:e.n;
 const cur=()=>{for(let n=1;n<=TOTAL;n++)if(!S.log[n]?.fin)return n;return 0};
 const today=()=>dk(new Date());
 const doneToday=()=>Object.values(S.log).some(x=>x.fin&&x.d===today());
+const lastFin=()=>{let d='';for(const k in S.log)if(S.log[k].fin&&S.log[k].d>d)d=S.log[k].d;return d};
 function nextDay(){const d=new Date();for(let i=1;i<=7;i++){const x=new Date(d);x.setDate(d.getDate()+i);if(S.days.includes(x.getDay()))return i===1?'מחר':'יום '+DAYL[x.getDay()]}return'—'}
-function holds(){const a=[];for(let n=1;n<=TOTAL;n++){const l=S.log[n];if(!l?.fin)continue;const v=parseFloat(l.val?.fl??l.val?.th);if(!isNaN(v))a.push({n,v,d:l.d})}return a}
+function holds(){const a=[];for(let n=1;n<=TOTAL;n++){const l=S.log[n];if(!l?.fin)continue;let v=parseFloat(l.val?.fl??l.val?.th);if(isNaN(v)&&l.tg?.fl&&l.rt?.fl&&l.rt.fl!=='f')v=l.tg.fl;if(!isNaN(v))a.push({n,v,d:l.d})}return a}
+
+function adapt(id,r,pct){
+  const e=X[id],d=STEP[e.u][r];
+  if(id==='vol'){const base=Math.max(3,Math.round((S.max||8)*pct));S.tgt.vol=Math.max(3-base,(S.tgt.vol||0)+d);return}
+  S.tgt[id]=clamp(tgt(id)+d,mn(id),e.cap||99);
+}
+function checkGap(){
+  const l=lastFin();if(!l||S.gapFor===l)return;
+  const days=Math.round((new Date(today())-new Date(l))/864e5);
+  if(days<=10)return;
+  for(const id in S.tgt){if(id==='vol'){S.tgt.vol=(S.tgt.vol||0)-1;continue}if(X[id])S.tgt[id]=clamp(S.tgt[id]+STEP[X[id].u].f,mn(id),X[id].cap||99)}
+  S.gapFor=l;gapNote=`לא התאמנת ${days} ימים, אז הורדתי קצת את היעדים כדי לחזור בהדרגה.`;save();
+}
 
 function save(){
   S.t=Date.now();
   try{localStorage.setItem('fl-plan',JSON.stringify(S))}catch(e){}
+  clearTimeout(timer);timer=setTimeout(()=>{if(ref)ref.set(JSON.parse(JSON.stringify(S))).catch(()=>{})},600);
+}
+
+/* pictures */
+const BAR=(y,a=20,b=100)=>`<line x1="${a}" y1="${y}" x2="${b}" y2="${y}" stroke-width="4" opacity=".5"/>`;
+const PL=p=>`<polyline points="${p}"/>`;
+const HD=(x,y)=>`<circle cx="${x}" cy="${y}" r="6" fill="currentColor" stroke="none"/>`;
+const PIC={
+ hang:BAR(10)+PL('60,10 60,36 60,62 60,86')+HD(66,30),
+ pull:BAR(18)+PL('58,18 46,28 56,34')+PL('56,34 56,60 58,73 54,86')+HD(63,12),
+ archer:BAR(12,14,106)+PL('38,12 32,26 48,32')+PL('100,12 68,32')+PL('48,32 68,32')+PL('58,32 58,58')+PL('54,86 58,58 62,86')+HD(50,22),
+ dip:`<line x1="28" y1="46" x2="92" y2="46" stroke-width="4" opacity=".5"/><line x1="32" y1="46" x2="32" y2="88" stroke-width="3" opacity=".35"/><line x1="88" y1="46" x2="88" y2="88" stroke-width="3" opacity=".35"/>`+PL('60,46 60,20')+PL('60,20 58,50 50,64 60,74')+HD(64,12),
+ hollow:`<line x1="6" y1="86" x2="114" y2="86" stroke-width="3" opacity=".35"/>`+PL('12,62 36,74 68,80 108,64')+HD(40,66),
+ row:`<line x1="22" y1="38" x2="70" y2="38" stroke-width="4" opacity=".5"/><line x1="26" y1="38" x2="26" y2="88" stroke-width="3" opacity=".35"/><line x1="6" y1="88" x2="114" y2="88" stroke-width="3" opacity=".35"/>`+PL('46,38 38,48 50,54')+PL('50,54 82,68 110,84')+HD(42,52),
+ knee:BAR(10)+PL('60,10 60,34 60,58 80,46 76,68')+HD(66,30),
+ legs:BAR(10)+PL('60,10 60,34 60,58 98,56')+HD(66,30)
+};
+function figFL(i){
+  const P=[[70,36,56,26,68,24],[80,35,82,22,68,22],[82,35,82,23,70,23],[82,35,0,0,0,0],[82,35,0,0,0,0]][i];
+  let legs=i<3?`<polyline points="${P[0]},${P[1]} ${P[2]},${P[3]} ${P[4]},${P[5]}"/>`:'';
+  if(i===2)legs+=`<line x1="82" y1="35" x2="100" y2="35"/>`;
+  if(i===3)legs=`<line x1="82" y1="35" x2="100" y2="29"/><line x1="82" y1="35" x2="100" y2="41"/>`;
+  if(i===4)legs=`<line x1="82" y1="35" x2="102" y2="35"/>`;
+  return `<svg viewBox="30 4 76 46" aria-hidden="true"><line x1="34" y1="9" x2="66" y2="9" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".45"/><g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><line x1="48" y1="10" x2="51" y2="34"/><line x1="51" y1="35" x2="${P[0]}" y2="35"/>${legs}</g><circle cx="44" cy="37" r="4" fill="currentColor"/></svg>`;
+}
+function pic(p){
+  if(p==='fl')return figFL(S.level);
+  if(p==='fl0')return figFL(0);
+  if(p==='fl1')return figFL(1);
+  return `<svg viewBox="0 0 120 92" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${PIC[p]}</g></svg>`;
 }
 
 const app=document.getElementById('app');
@@ -138,90 +222,115 @@ function head(t,sub){
   const d=new Date().toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'});
   return `<div class="top"><div><div class="date">${esc(d)}</div><h1>${t}</h1></div>${sub?`<div class="wk">${sub}</div>`:''}</div>`;
 }
+function changes(L){
+  if(!L?.ch?.length)return'<p class="muted">היעדים נשארים כמו שהם לאימון הבא.</p>';
+  return '<ul class="chg">'+L.ch.map(c=>`<li><span>${esc(c.name)}</span><b class="${c.to>c.from?'up':'dn'}">${c.from} ← ${c.to}${esc(c.u)}</b></li>`).join('')+'</ul>';
+}
 function vToday(){
   const n=cur(),done=Object.values(S.log).filter(x=>x.fin).length;
-  if(!n)return head('סיימת את התוכנית')+`<div class="card hero pop"><h2>24 מתוך 24 אימונים</h2><p>תסתכל בהתקדמות על התוצאות של מבחן הסיום. השלב הבא הוא מחזור חדש בדרגת הפרונט הבאה.</p><button class="btn" data-act="restart">מתחילים מחזור חדש</button></div>`;
+  if(!n)return head('סיימת את התוכנית')+`<div class="card hero pop"><h2>24 מתוך 24 אימונים</h2><p>תסתכל בהתקדמות על התוצאות של מבחן הסיום. היעדים שהגעת אליהם נשמרים למחזור הבא.</p><button class="btn" data-act="restart">מתחילים מחזור חדש</button></div>`;
   const m=meta(n),dow=new Date().getDay(),train=S.days.includes(dow)||S.extra===today();
   let h=head(doneToday()?'כל הכבוד':train?'יום אימון':'יום מנוחה','שבוע '+m.week+' מתוך 8');
   h+=lvlHint();
-  if(doneToday())return h+`<div class="card hero pop"><h2>האימון של היום הושלם</h2><p class="muted">${done} מתוך ${TOTAL} אימונים. האימון הבא: ${esc(nextDay())} · ${esc(m.title)}.</p><div class="bar"><i style="width:${done/TOTAL*100}%"></i></div></div>`;
+  if(doneToday()){const L=Object.values(S.log).filter(x=>x.fin&&x.d===today()).pop();
+    return h+`<div class="card hero pop"><h2>האימון של היום הושלם</h2><p class="muted">${done} מתוך ${TOTAL} אימונים. האימון הבא: ${esc(nextDay())} · ${esc(m.title)}.</p><div class="bar"><i style="width:${done/TOTAL*100}%"></i></div><h3 style="margin-top:18px">מה השתנה ביעדים</h3>${changes(L)}</div>`}
   if(!train)return h+`<div class="card hero"><h2>היום נחים</h2><p class="muted">השרירים גדלים במנוחה. האימון הבא: ${esc(nextDay())} · ${esc(m.title)}.</p><button class="btn ghost" data-act="extra">להתאמן היום בכל זאת</button></div>`;
-  const L=S.log[n]||{done:{},val:{}},c=m.list.filter(e=>L.done?.[e.id]).length;
-  h+=`<div class="card hero"><h2>${esc(m.title)}</h2><div class="muted" style="margin-top:6px">אימון ${n} מתוך ${TOTAL} · כ־30 דק׳ · ${c}/${m.list.length} תרגילים</div>${m.deload?'<span class="tag">שבוע קל: חצי נפח</span>':''}${m.type==='T'?'<span class="tag">רשום תוצאות. הן קובעות את המספרים בהמשך</span>':''}<div style="margin-top:8px">`;
-  h+=m.list.map(e=>{const on=L.done?.[e.id],v=L.val?.[e.id]??'';
-    return `<div class="ex ${on?'on':''}"><button class="chk" data-chk="${e.id}" aria-label="סמן ${esc(exName(e))}">${on?'<svg width="20" height="20" viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}</button>
-    <div style="flex:1"><div class="nm">${esc(exName(e))}</div>${e.tip?`<div class="tip">${esc(e.tip)}</div>`:''}${e.key?`<label class="res">${e.key==='pull'?'חזרות (הסט הכי טוב)':'שניות (ההחזקה הכי טובה)'}<input inputmode="decimal" data-val="${e.id}" value="${esc(v)}"></label>`:''}</div>
-    <div class="sr">${esc(sr(e,m))}</div></div>`}).join('');
+  if(gapNote)h+=`<div class="note">${esc(gapNote)}</div>`;
+  const L=S.log[n]||{},c=m.list.filter(e=>L.rt?.[e.id]).length;
+  h+=`<div class="card hero"><h2>${esc(m.title)}</h2><div class="muted" style="margin-top:6px">אימון ${n} מתוך ${TOTAL} · כ־30 דק׳ · ${c}/${m.list.length} תרגילים</div>${m.deload?'<span class="tag">שבוע קל: חצי נפח, היעדים לא משתנים</span>':''}${m.type==='T'?'<span class="tag">רשום תוצאות. לפיהן נקבעים היעדים שלך</span>':'<p class="tip" style="margin-top:8px">אחרי כל תרגיל תסמן: <b>קל</b> אם נשאר לך כוח, <b>עמדתי</b> אם השלמת את כל הסטים, <b>לא עמדתי</b> אם לא השלמת.</p>'}<div style="margin-top:6px">`;
+  h+=m.list.map(e=>{const r=L.rt?.[e.id],v=L.val?.[e.id]??'',simple=e.u==='w'||e.u==='t';
+    const btns=simple?`<button class="rb ${r==='d'?'on o':''}" data-rt="${e.id}" data-k="d">${r==='d'?'✓ ':''}עשיתי</button>`:RT.map(([k,t])=>`<button class="rb ${k} ${r===k?'on':''}" data-rt="${e.id}" data-k="${k}">${t}</button>`).join('');
+    const inp=e.u==='t'?`<label class="res">${e.k}<input inputmode="decimal" data-val="${e.id}" value="${esc(v)}"></label>`:e.u==='f'?`<label class="res">כמה שניות החזקת (לא חובה)<input inputmode="decimal" data-val="${e.id}" value="${esc(v)}"></label>`:'';
+    return `<div class="ex ${r?'on':''}"><div class="pic">${pic(e.pic)}</div><div style="flex:1"><div class="exh"><div class="nm">${esc(exName(e))}</div><div class="sr">${esc(sr(e,m))}</div></div>${e.tip?`<div class="tip">${esc(e.tip)}</div>`:''}${inp}<div class="rate">${btns}</div></div></div>`}).join('');
   h+=`</div><label class="muted" for="note" style="display:block;margin-top:12px">הערות</label><textarea id="note" placeholder="איך הרגיש?">${esc(L.note||'')}</textarea><button class="btn" data-act="finish">סיימתי את האימון</button></div>`;
   return h;
 }
 function lvlHint(){
-  if(S.level>=4)return'';const h=holds(),last=h[h.length-1];
-  if(last&&last.v>=12)return `<div class="note">החזקת ${last.v} שנ׳ ב${LEVELS[S.level]}. אם עשית 6×12 נקיות, עובר ל${LEVELS[S.level+1]}. <button class="btn small" data-act="lvup" style="margin-top:8px">עליתי ל${LEVELS[S.level+1]}</button></div>`;
+  const f=S.fs.fl||0;
+  if(S.level<4&&tgt('fl')>=12&&f===0&&Object.values(S.log).some(l=>l.fin&&l.rt?.fl))
+    return `<div class="note">הגעת ליעד של 12 שניות ב${LEVELS[S.level]}. הגיע הזמן לעלות ל${LEVELS[S.level+1]}, והיעד יתחיל מ־5 שניות. <button class="btn small" data-act="lvup" style="margin-top:8px">עולה ל${LEVELS[S.level+1]}</button></div>`;
+  if(S.level>0&&f>=2&&tgt('fl')<=mn('fl'))
+    return `<div class="note">${LEVELS[S.level]} עדיין קשה מדי. עדיף לחזור ל${LEVELS[S.level-1]} ולבנות שם כוח. <button class="btn small ghost" data-act="lvdn" style="margin-top:8px">חוזר ל${LEVELS[S.level-1]}</button></div>`;
   return'';
-}
-function fig(i){
-  const P=[[70,36,56,26,68,24],[80,35,82,22,68,22],[82,35,82,23,70,23],[82,35,0,0,0,0],[82,35,0,0,0,0]][i];
-  let legs=i<3?`<polyline points="${P[0]},${P[1]} ${P[2]},${P[3]} ${P[4]},${P[5]}"/>`:'';
-  if(i===2)legs+=`<line x1="82" y1="35" x2="100" y2="35"/>`;
-  if(i===3)legs=`<line x1="82" y1="35" x2="100" y2="29"/><line x1="82" y1="35" x2="100" y2="41"/>`;
-  if(i===4)legs=`<line x1="82" y1="35" x2="102" y2="35"/>`;
-  return `<svg viewBox="30 4 76 46" aria-hidden="true"><line x1="34" y1="9" x2="66" y2="9" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".45"/><g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><line x1="48" y1="10" x2="51" y2="34"/><line x1="51" y1="35" x2="${P[0]}" y2="35"/>${legs}</g><circle cx="44" cy="37" r="4" fill="currentColor"/></svg>`;
 }
 function vProg(){
   const done=Object.values(S.log).filter(x=>x.fin).length,h=holds(),best=h.length?Math.max(...h.map(x=>x.v)):null;
   let r=head('ההתקדמות שלך');
   r+=`<div class="card"><div style="display:flex;justify-content:space-between"><h3>${done} מתוך ${TOTAL} אימונים</h3><span class="wk">${Math.round(done/TOTAL*100)}%</span></div><div class="bar"><i style="width:${done/TOTAL*100}%"></i></div></div>`;
   r+=`<div class="card stats"><div class="stat"><b>${S.max??'—'}</b><span>מקס׳ מתח</span></div><div class="stat"><b>${best??'—'}</b><span>החזקה הכי טובה (שנ׳)</span></div><div class="stat"><b>${S.level+1}/5</b><span>דרגת פרונט</span></div></div>`;
-  r+=`<div class="card"><h3>הדרך לפרונט מלא</h3><div class="ladder">${LEVELS.map((l,i)=>`<div class="lv ${i===S.level?'cur':i<S.level?'past':''}">${fig(i)}${l}</div>`).join('')}</div></div>`;
-  r+=`<div class="card"><h3>שניות בפרונט לאורך התוכנית</h3>${h.length<2?'<p class="muted">הגרף יופיע אחרי שתרשום שני אימונים עם זמן החזקה.</p>':'<div class="fig"><svg id="ch"></svg></div>'}</div>`;
-  const items=[];for(let n=TOTAL;n>=1;n--){const l=S.log[n];if(!l?.fin)continue;const m=meta(n),kv=m.list.filter(e=>e.key&&l.val?.[e.id]).map(e=>esc(exName(e))+': '+esc(l.val[e.id])).join(' · ');
-    items.push(`<li><b>${esc(m.title)}</b> <small>${esc(new Date(l.d).toLocaleDateString('he-IL',{day:'numeric',month:'numeric'}))}</small>${kv?`<div class="muted">${kv}</div>`:''}${l.note?`<div class="muted">"${esc(l.note)}"</div>`:''}</li>`)}
+  r+=`<div class="card"><h3>הדרך לפרונט מלא</h3><div class="ladder">${LEVELS.map((l,i)=>`<div class="lv ${i===S.level?'cur':i<S.level?'past':''}">${figFL(i)}${l}</div>`).join('')}</div></div>`;
+  const ids=['fl','slow','dip','hol','hang','row','kr','dipm','exp','arc','dips','hol2','flp','lr','tr'].filter(id=>S.tgt[id]!==undefined);
+  r+=`<div class="card"><h3>היעדים שלך עכשיו</h3>${ids.length?'<ul class="chg">'+ids.map(id=>{const e=Object.assign({id},X[id]);return `<li><span>${esc(exName(e))}</span><b>${S.tgt[id]}${esc(unit(e))}</b></li>`}).join('')+`<li><span>מתח נפח</span><b>${S.tgt.vol>0?'+':''}${S.tgt.vol||0} מהבסיס</b></li></ul>`:'<p class="muted">היעדים מתעדכנים אחרי כל אימון שתסמן בו.</p>'}</div>`;
+  r+=`<div class="card"><h3>שניות בפרונט לאורך התוכנית</h3>${h.length<2?'<p class="muted">הגרף יופיע אחרי שני אימונים עם פרונט.</p>':'<div class="fig"><svg id="ch"></svg></div>'}</div>`;
+  const items=[];for(let n=TOTAL;n>=1;n--){const l=S.log[n];if(!l?.fin)continue;const m=meta(n);
+    const cnt=k=>Object.values(l.rt||{}).filter(x=>x===k).length;
+    const kv=m.list.filter(e=>e.u==='t'&&l.val?.[e.id]).map(e=>esc(e.n)+': '+esc(l.val[e.id])).join(' · ');
+    items.push(`<li><b>${esc(m.title)}</b> <small>${esc(new Date(l.d).toLocaleDateString('he-IL',{day:'numeric',month:'numeric'}))}</small><div class="muted">${kv||`קל ${cnt('e')} · עמדתי ${cnt('o')} · לא עמדתי ${cnt('f')}`}</div>${l.note?`<div class="muted">"${esc(l.note)}"</div>`:''}</li>`)}
   r+=`<div class="card"><h3>היסטוריה</h3>${items.length?`<ul class="hist">${items.join('')}</ul>`:'<p class="muted">עוד אין אימונים. הראשון הוא מבחן הפתיחה.</p>'}</div>`;
   return r;
 }
 function drawChart(){
   const s=document.getElementById('ch');if(!s)return;
   const draw=()=>{const Wd=s.clientWidth,H=s.clientHeight,h=holds(),mx=Math.max(15,...h.map(x=>x.v)),p=24;
-    const X=i=>Wd-p-(i/(h.length-1))*(Wd-2*p),Y=v=>H-p-(v/mx)*(H-2*p);
-    const pts=h.map((x,i)=>X(i)+','+Y(x.v)).join(' ');
-    s.innerHTML=`<line x1="${p}" x2="${Wd-p}" y1="${Y(12)}" y2="${Y(12)}" stroke="currentColor" opacity=".25" stroke-dasharray="4 4"/><text x="${p}" y="${Y(12)-6}" font-size="12" fill="currentColor" opacity=".6">יעד 12 שנ׳</text><polyline points="${pts}" fill="none" stroke="#e5372f" stroke-width="3" stroke-linejoin="round"/>`+h.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.v)}" r="4.5" fill="#e5372f"/>${Wd>520||i===h.length-1?`<text x="${X(i)}" y="${Y(x.v)-10}" font-size="12" text-anchor="middle" fill="currentColor">${x.v}</text>`:''}`).join('');};
+    const X2=i=>Wd-p-(i/(h.length-1))*(Wd-2*p),Y=v=>H-p-(v/mx)*(H-2*p);
+    const pts=h.map((x,i)=>X2(i)+','+Y(x.v)).join(' ');
+    s.innerHTML=`<line x1="${p}" x2="${Wd-p}" y1="${Y(12)}" y2="${Y(12)}" stroke="currentColor" opacity=".25" stroke-dasharray="4 4"/><text x="${p}" y="${Y(12)-6}" font-size="12" fill="currentColor" opacity=".6">יעד 12 שנ׳</text><polyline points="${pts}" fill="none" stroke="#e5372f" stroke-width="3" stroke-linejoin="round"/>`+h.map((x,i)=>`<circle cx="${X2(i)}" cy="${Y(x.v)}" r="4.5" fill="#e5372f"/>${Wd>520||i===h.length-1?`<text x="${X2(i)}" y="${Y(x.v)-10}" font-size="12" text-anchor="middle" fill="currentColor">${x.v}</text>`:''}`).join('');};
   const ro=new ResizeObserver(draw);ro.observe(s);
 }
 function vSet(){
   return head('הגדרות')+`<div class="card"><h3>ימי אימון</h3><p class="muted">בחר 3 ימים עם יום מנוחה ביניהם.</p><div class="days">${DAYN.map((d,i)=>`<button class="day ${S.days.includes(i)?'on':''}" data-day="${i}">${d}</button>`).join('')}</div></div>
   <div class="card"><h3>מקסימום מתח נוכחי</h3><p class="muted">מתעדכן אוטומטית ממבחן הפתיחה. ממנו מחושבים סטי הנפח.</p><div class="row"><input id="max" inputmode="numeric" value="${S.max??''}" style="width:110px"> חזרות</div></div>
   <div class="card"><h3>דרגת פרונט</h3><div class="row"><select id="lvl">${LEVELS.map((l,i)=>`<option value="${i}" ${i===S.level?'selected':''}>${l}</option>`).join('')}</select></div></div>
-  <div class="card"><h3>איפוס</h3><p class="muted">מוחק את כל האימונים ומתחיל מחדש.</p><button class="btn small ghost" data-act="reset">לאפס את התוכנית</button></div>
+  <div class="card"><h3>איפוס</h3><p class="muted">מוחק את כל האימונים והיעדים ומתחיל מחדש.</p><button class="btn small ghost" data-act="reset">לאפס את התוכנית</button></div>
   <p class="muted">הנתונים נשמרים בטלפון הזה.</p>`;
 }
+function finish(n){
+  const L=S.log[n]||(S.log[n]={});L.rt=L.rt||{};L.val=L.val||{};L.fin=true;L.d=today();L.tg={};L.ch=[];
+  const m=meta(n);
+  if(m.type==='T'){
+    const p=parseInt(L.val.tp),th=parseFloat(L.val.th),ta=parseFloat(L.val.ta);
+    if(!isNaN(p)){S.max=p;if(n===1){S.tgt.slow=clamp(Math.round(p/2.5),3,8);S.tgt.exp=clamp(Math.round(p/4),2,5)}}
+    if(n===1){
+      if(!isNaN(ta)&&ta>=8){S.level=Math.max(S.level,1);S.tgt.fl=clamp(Math.round(ta*.7),3,12)}
+      else if(!isNaN(th))S.tgt.fl=clamp(Math.round(th*.7),3,12);
+    }
+    if(!isNaN(p))L.ch.push({name:'מקסימום מתח',from:'—',to:p,u:''});
+  }else m.list.forEach(e=>{
+    if(e.u==='w')return;const id=e.id,before=tgt(id,e.pct);L.tg[id]=before;
+    const r=L.rt[id];if(!r||r==='d')return;
+    S.fs[id]=r==='f'?(S.fs[id]||0)+1:0;
+    if(m.deload)return;
+    adapt(id,r,e.pct);const after=tgt(id,e.pct);
+    if(after!==before)L.ch.push({name:exName(e),from:before,to:after,u:unit(e)});
+  });
+  gapNote='';save();render();scrollTo(0,0);
+}
 
-document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=b.dataset.tab;render();scrollTo(0,0)}});
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=b.dataset.tab;if(tab==='today')checkGap();render();scrollTo(0,0)}});
 app.addEventListener('click',e=>{
-  const c=e.target.closest('[data-chk]'),a=e.target.closest('[data-act]'),d=e.target.closest('[data-day]');
+  const rb=e.target.closest('[data-rt]'),a=e.target.closest('[data-act]'),d=e.target.closest('[data-day]');
   const n=cur();
-  if(c){const L=S.log[n]||(S.log[n]={done:{},val:{}});L.done=L.done||{};L.done[c.dataset.chk]=!L.done[c.dataset.chk];save();render();return}
+  if(rb){const L=S.log[n]||(S.log[n]={});L.rt=L.rt||{};const id=rb.dataset.rt,k=rb.dataset.k;L.rt[id]=L.rt[id]===k?undefined:k;if(!L.rt[id])delete L.rt[id];save();const y=scrollY;render();scrollTo(0,y);return}
   if(d){const i=+d.dataset.day;S.days=S.days.includes(i)?S.days.filter(x=>x!==i):[...S.days,i].sort();save();render();return}
   if(!a)return;const act=a.dataset.act;
-  if(act==='extra'){S.extra=today();save();render()}
-  if(act==='lvup'){S.level=Math.min(4,S.level+1);save();render()}
-  if(act==='reset'||act==='restart'){document.getElementById('dlg').classList.add('open')}
-  if(act==='finish'){const L=S.log[n]||(S.log[n]={done:{},val:{}});L.fin=true;L.d=today();
-    const m=meta(n);if(m.type==='T'){const p=parseInt(L.val?.tp);if(!isNaN(p))S.max=p;const a2=parseFloat(L.val?.ta);if(n===1&&!isNaN(a2)&&a2>=8)S.level=Math.max(S.level,1)}
-    save();render();scrollTo(0,0)}
+  if(act==='extra'){S.extra=today();checkGap();save();render()}
+  if(act==='lvup'){S.level=Math.min(4,S.level+1);S.tgt.fl=5;S.fs.fl=0;save();render()}
+  if(act==='lvdn'){S.level=Math.max(0,S.level-1);S.tgt.fl=8;S.fs.fl=0;save();render()}
+  if(act==='reset'||act==='restart'){document.getElementById('dlg').dataset.mode=act;document.getElementById('dlg').classList.add('open')}
+  if(act==='finish')finish(n);
 });
 app.addEventListener('input',e=>{
   if(e.target.id==='max'){const x=parseInt(e.target.value);S.max=isNaN(x)?null:x;save();return}
   const n=cur();if(!n||tab!=='today')return;
-  const v=e.target.dataset?.val;const L=S.log[n]||(S.log[n]={done:{},val:{}});L.val=L.val||{};
+  const v=e.target.dataset?.val;const L=S.log[n]||(S.log[n]={});L.val=L.val||{};
   if(v!==undefined){L.val[v]=e.target.value;save()}
   if(e.target.id==='note'){L.note=e.target.value;save()}
 });
 app.addEventListener('change',e=>{if(e.target.id==='lvl'){S.level=+e.target.value;save()}});
 document.getElementById('no').onclick=()=>document.getElementById('dlg').classList.remove('open');
-document.getElementById('yes').onclick=()=>{const k={days:S.days,max:S.max,level:S.level};S=fresh();S.days=k.days;if(tab==='today'){S.max=k.max;S.level=k.level}document.getElementById('dlg').classList.remove('open');tab='today';save();render()};
+document.getElementById('yes').onclick=()=>{const dl=document.getElementById('dlg'),keep=dl.dataset.mode==='restart',k={days:S.days,max:S.max,level:S.level,tgt:S.tgt};S=fresh();S.days=k.days;if(keep){S.max=k.max;S.level=k.level;S.tgt=k.tgt}dl.classList.remove('open');tab='today';save();render()};
 
-render();
+checkGap();render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
