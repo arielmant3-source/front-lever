@@ -232,8 +232,8 @@ function vToday(){
   const m=meta(n),dow=new Date().getDay(),train=S.days.includes(dow)||S.extra===today();
   let h=head(doneToday()?'כל הכבוד':train?'יום אימון':'יום מנוחה','שבוע '+m.week+' מתוך 8');
   h+=lvlHint();
-  if(doneToday()){const L=Object.values(S.log).filter(x=>x.fin&&x.d===today()).pop();
-    return h+`<div class="card hero pop"><h2>האימון של היום הושלם</h2><p class="muted">${done} מתוך ${TOTAL} אימונים. האימון הבא: ${esc(nextDay())} · ${esc(m.title)}.</p><div class="bar"><i style="width:${done/TOTAL*100}%"></i></div><h3 style="margin-top:18px">מה השתנה ביעדים</h3>${changes(L)}</div>`}
+  if(doneToday()&&S.more!==n){const L=Object.values(S.log).filter(x=>x.fin&&x.d===today()).pop();
+    return h+`<div class="card hero pop"><h2>האימון של היום הושלם</h2><p class="muted">${done} מתוך ${TOTAL} אימונים. האימון הבא: ${esc(nextDay())} · ${esc(m.title)}.</p><div class="bar"><i style="width:${done/TOTAL*100}%"></i></div><h3 style="margin-top:18px">מה השתנה ביעדים</h3>${changes(L)}${L===S.log[1]&&n===2?'<button class="btn" data-act="more">להמשיך לאימון A היום</button>':''}</div>`}
   if(!train)return h+`<div class="card hero"><h2>היום נחים</h2><p class="muted">השרירים גדלים במנוחה. האימון הבא: ${esc(nextDay())} · ${esc(m.title)}.</p><button class="btn ghost" data-act="extra">להתאמן היום בכל זאת</button></div>`;
   if(gapNote)h+=`<div class="note">${esc(gapNote)}</div>`;
   const L=S.log[n]||{},c=m.list.filter(e=>L.rt?.[e.id]).length;
@@ -315,6 +315,7 @@ app.addEventListener('click',e=>{
   if(!a)return;const act=a.dataset.act;
   if(act==='extra'){S.extra=today();checkGap();save();render()}
   if(act==='lvup'){S.level=Math.min(4,S.level+1);S.tgt.fl=5;S.fs.fl=0;save();render()}
+  if(act==='more'){S.more=n;save();render()}
   if(act==='lvdn'){S.level=Math.max(0,S.level-1);S.tgt.fl=8;S.fs.fl=0;save();render()}
   if(act==='reset'||act==='restart'){document.getElementById('dlg').dataset.mode=act;document.getElementById('dlg').classList.add('open')}
   if(act==='finish')finish(n);
