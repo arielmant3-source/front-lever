@@ -73,9 +73,9 @@ nav button.on{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
 @media(prefers-reduced-motion:reduce){.pop{animation:none}}
 .pic{flex:none;width:84px;height:68px;border-radius:12px;background:var(--bg);color:var(--steel);display:grid;place-items:center;padding:4px}
 .pic svg{width:100%;height:100%}
-.exh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.exh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;align-items:baseline}
 .rate{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
-.rb{flex:1;min-width:0;white-space:nowrap;padding:0 6px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);font:500 15px Rubik,sans-serif;cursor:pointer}
+.rb{flex:1 1 0;min-width:0;white-space:nowrap;padding:0 4px;overflow:hidden;min-height:44px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);font:500 14px Rubik,sans-serif;cursor:pointer}@media(max-width:420px){.pic{width:60px;height:52px}.ex{gap:10px}}
 .rb.on.e{background:#1f8a5b;border-color:#1f8a5b;color:#fff}
 .rb.on.o{background:var(--steel);border-color:var(--steel);color:var(--bg)}
 .rb.on.f{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -124,6 +124,8 @@ const X={
  emom:{n:'EMOM עליות כוח, 8 דקות',s:8,b:1,u:'r',cap:3,tip:'בתחילת כל דקה עושים את מספר העליות ונחים עד הדקה הבאה',pic:'sbd'},
  hpull:{n:'מתח גבוה עד הבטן',s:3,b:4,u:'r',cap:8,tip:'מושכים חזק ומהר עד שהמוט נוגע בבטן',pic:'pull'},
  sbdn:{n:'מקבילים על מוט ישר, ירידה איטית',s:3,b:5,u:'r',cap:10,tip:'3 שנ׳ ירידה',pic:'sbd'},
+ hsf:{n:'עמידת ידיים חופשית',s:5,b:5,u:'s',cap:60,tip:'5 ניסיונות בלי קיר. אצבעות דוחפות את הרצפה, גוף ישר וצפוף',pic:'hs'},
+ hspu:{n:'שכיבות סמיכה בעמידת ידיים ליד קיר',s:3,b:4,u:'r',cap:12,tip:'ראש נוגע ברצפה בעדינות, מרפקים לא נפתחים לצדדים',pic:'hspu'},
  tp:{n:'מקסימום מתח נקיות',u:'t',k:'חזרות',pic:'pull'},
  th:{n:'החזקת טאק פרונט',u:'t',k:'שניות',tip:'ברכיים לחזה, גב מקביל לרצפה',pic:'fl0'},
  ta:{n:'אדוונס טאק (רק אם טאק מעל 15 שנ׳)',u:'t',k:'שניות',pic:'fl1'}
@@ -136,8 +138,8 @@ const TEST=[['sp'],['tp'],['th'],['ta']];
 const NAMES={A:'כוח מתח',B:'פרונט לבר',C:'נפח'};
 const STEP={r:{e:2,o:1,f:-1},s:{e:5,o:2,f:-3},f:{e:2,o:1,f:-1},v:{e:1,o:0,f:-1}};
 const RT=[['e','קל'],['o','עמדתי'],['f','לא עמדתי']];
-const FN={pull:'מתח',mu:'עליות כוח',mu2:'עליות כוח (מתקדם)',fl:'פרונט',push:'מקבילים',core:'בטן'};
-const FK={mu:['עליות כוח','עליית כוח','עליות כח','עליית כח','מאסל','מסל אפ','muscle'],pull:['מתח','משיכות'],fl:['פרונט','front'],push:['מקבילים','דחיפה','דיפס','חזה'],core:['בטן','ליבה','core']};
+const FN={pull:'מתח',mu:'עליות כוח',mu2:'עליות כוח (מתקדם)',hs:'עמידת ידיים',fl:'פרונט',push:'מקבילים',core:'בטן'};
+const FK={hs:['עמידת ידיים','עמידות ידיים','handstand','hspu'],mu:['עליות כוח','עליית כוח','עליות כח','עליית כח','מאסל','מסל אפ','muscle'],pull:['מתח','משיכות'],fl:['פרונט','front'],push:['מקבילים','דחיפה','דיפס','חזה'],core:['בטן','ליבה','core']};
 let focusMsg='',focusOpen=false;
 function parseRt(x,t){if(!x)return null;const s=x.trim();if(!s)return null;
  if(/לא (היה )?(קשה|קל)/.test(s))return'o';
@@ -156,6 +158,7 @@ function focusAdj(list,type,ph){const F=S.focus||[],has=id=>list.some(e=>e.id===
  if(F.includes('pull'))inc(['slow','vol','exp','arc']);
  if(F.includes('mu')&&type!=='B'){add('exp');add('sbd');if(type==='A')add('mun')}
  if(F.includes('mu2')){if(type==='A'){add('muc');add('hpull')}if(type==='C'){add('emom');add('sbdn')}}
+ if(F.includes('hs')){add('hsf');if(type!=='B')add('hspu')}
  if(F.includes('fl')){inc(['fl']);if(type==='B')add('flp')}
  if(F.includes('push'))inc(['dip','dipm','dips','sbd']);
  if(F.includes('core')){inc(['hol','hol2']);if(type==='C')add(ph===1?'kr':'lr')}
@@ -233,7 +236,9 @@ const PIC={
  row:`<line x1="22" y1="38" x2="70" y2="38" stroke-width="4" opacity=".5"/><line x1="26" y1="38" x2="26" y2="88" stroke-width="3" opacity=".35"/><line x1="6" y1="88" x2="114" y2="88" stroke-width="3" opacity=".35"/>`+PL('46,38 38,48 50,54')+PL('50,54 82,68 110,84')+HD(42,52),
  knee:BAR(10)+PL('60,10 60,34 60,58 80,46 76,68')+HD(66,30),
  legs:BAR(10)+PL('60,10 60,34 60,58 98,56')+HD(66,30),
- sbd:BAR(50,14,106)+PL('60,50 58,28')+PL('58,28 56,54 48,68 56,80')+HD(63,18)
+ sbd:BAR(50,14,106)+PL('60,50 58,28')+PL('58,28 56,54 48,68 56,80')+HD(63,18),
+ hs:`<line x1="6" y1="88" x2="114" y2="88" stroke-width="3" opacity=".35"/>`+PL('52,88 58,62 62,88')+PL('60,62 60,32 60,6')+HD(60,72),
+ hspu:`<line x1="6" y1="88" x2="114" y2="88" stroke-width="3" opacity=".35"/><line x1="78" y1="2" x2="78" y2="88" stroke-width="4" opacity=".35"/>`+PL('50,88 42,74 58,70')+PL('58,70 68,36 72,6')+HD(54,80)
 };
 function figFL(i){
   const P=[[70,36,56,26,68,24],[80,35,82,22,68,22],[82,35,82,23,70,23],[82,35,0,0,0,0],[82,35,0,0,0,0]][i];
@@ -298,7 +303,7 @@ function vProg(){
   r+=`<div class="card"><div style="display:flex;justify-content:space-between"><h3>${done} מתוך ${TOTAL} אימונים</h3><span class="wk">${Math.round(done/TOTAL*100)}%</span></div><div class="bar"><i style="width:${done/TOTAL*100}%"></i></div></div>`;
   r+=`<div class="card stats"><div class="stat"><b>${S.max??'—'}</b><span>מקס׳ מתח</span></div><div class="stat"><b>${best??'—'}</b><span>החזקה הכי טובה (שנ׳)</span></div><div class="stat"><b>${S.level+1}/5</b><span>דרגת פרונט</span></div></div>`;
   r+=`<div class="card"><h3>הדרך לפרונט מלא</h3><div class="ladder">${LEVELS.map((l,i)=>`<div class="lv ${i===S.level?'cur':i<S.level?'past':''}">${figFL(i)}${l}</div>`).join('')}</div></div>`;
-  const ids=['muc','emom','hpull','sbdn','sbd','mun','fl','slow','dip','hol','hang','row','kr','dipm','exp','arc','dips','hol2','flp','lr','tr'].filter(id=>S.tgt[id]!==undefined);
+  const ids=['hsf','hspu','muc','emom','hpull','sbdn','sbd','mun','fl','slow','dip','hol','hang','row','kr','dipm','exp','arc','dips','hol2','flp','lr','tr'].filter(id=>S.tgt[id]!==undefined);
   r+=`<div class="card"><h3>היעדים שלך עכשיו</h3>${ids.length?'<ul class="chg">'+ids.map(id=>{const e=Object.assign({id},X[id]);return `<li><span>${esc(exName(e))}</span><b>${S.tgt[id]}${esc(unit(e))}</b></li>`}).join('')+`<li><span>מתח נפח</span><b>${S.tgt.vol>0?'+':''}${S.tgt.vol||0} מהבסיס</b></li></ul>`:'<p class="muted">היעדים מתעדכנים אחרי כל אימון שתסמן בו.</p>'}</div>`;
   r+=`<div class="card"><h3>שניות בפרונט לאורך התוכנית</h3>${h.length<2?'<p class="muted">הגרף יופיע אחרי שני אימונים עם פרונט.</p>':'<div class="fig"><svg id="ch"></svg></div>'}</div>`;
   const items=[];for(let n=TOTAL;n>=1;n--){const l=S.log[n];if(!l?.fin)continue;const m=meta(n);
