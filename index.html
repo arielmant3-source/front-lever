@@ -280,6 +280,7 @@ function vToday(){
   if(!train)return h+`<div class="card hero"><h2>היום נחים</h2><p class="muted">השרירים גדלים במנוחה. האימון הבא: ${esc(nextDay())} · ${esc(m.title)}.</p><button class="btn ghost" data-act="extra">להתאמן היום בכל זאת</button></div>`;
   if(gapNote)h+=`<div class="note">${esc(gapNote)}</div>`;
   h+=focusCard();
+  if(S.log[n]&&!S.log[n].fin&&S.log[n].day!==today()){S.log[n]={};save()}
   const L=S.log[n]||{},c=m.list.filter(e=>effR(e,L)).length;
   h+=`<div class="card hero"><h2>${esc(m.title)}</h2><div class="muted" style="margin-top:6px">אימון ${n} מתוך ${TOTAL} · כ־30 דק׳ · ${c}/${m.list.length} תרגילים</div>${m.deload?'<span class="tag">שבוע קל: חצי נפח, היעדים לא משתנים</span>':''}${m.type==='T'?'<span class="tag">רשום תוצאות. לפיהן נקבעים היעדים שלך</span>':'<p class="tip" style="margin-top:8px">אחרי כל תרגיל תסמן: <b>קל</b> אם נשאר לך כוח, <b>עמדתי</b> אם השלמת את כל הסטים, <b>לא עמדתי</b> אם לא השלמת.</p>'}<div style="margin-top:6px">`;
   h+=m.list.map(e=>{const r=L.rt?.[e.id],v=L.val?.[e.id]??'',simple=e.u==='w'||e.u==='t';
@@ -354,7 +355,7 @@ document.querySelector('nav').addEventListener('click',e=>{const b=e.target.clos
 app.addEventListener('click',e=>{
   const rb=e.target.closest('[data-rt]'),a=e.target.closest('[data-act]'),d=e.target.closest('[data-day]');
   const n=cur();
-  if(rb){const L=S.log[n]||(S.log[n]={});L.rt=L.rt||{};const id=rb.dataset.rt,k=rb.dataset.k;L.rt[id]=L.rt[id]===k?undefined:k;if(!L.rt[id])delete L.rt[id];save();const y=scrollY;render();scrollTo(0,y);return}
+  if(rb){const L=S.log[n]||(S.log[n]={});L.day=today();L.rt=L.rt||{};const id=rb.dataset.rt,k=rb.dataset.k;L.rt[id]=L.rt[id]===k?undefined:k;if(!L.rt[id])delete L.rt[id];save();const y=scrollY;render();scrollTo(0,y);return}
   if(d){const i=+d.dataset.day;S.days=S.days.includes(i)?S.days.filter(x=>x!==i):[...S.days,i].sort();save();render();return}
   const fc=e.target.closest('[data-fc]');if(fc){const k=fc.dataset.fc,F=new Set(S.focus||[]);F.has(k)?F.delete(k):F.add(k);if(F.has(k)&&k==='mu')F.delete('mu2');if(F.has(k)&&k==='mu2')F.delete('mu');S.focus=[...F];focusOpen=true;focusMsg='';save();render();return}
   if(!a)return;const act=a.dataset.act;
@@ -369,7 +370,7 @@ app.addEventListener('click',e=>{
 app.addEventListener('input',e=>{
   if(e.target.id==='max'){const x=parseInt(e.target.value);S.max=isNaN(x)?null:x;save();return}
   const n=cur();if(!n||tab!=='today')return;
-  const v=e.target.dataset?.val;const L=S.log[n]||(S.log[n]={});L.val=L.val||{};
+  const v=e.target.dataset?.val;const L=S.log[n]||(S.log[n]={});L.day=today();L.val=L.val||{};
   if(v!==undefined){L.val[v]=e.target.value;save()}
   if(e.target.id==='note'){L.note=e.target.value;save()}
   const tx=e.target.dataset?.txt;if(tx!==undefined){L.txt=L.txt||{};L.txt[tx]=e.target.value;save();const m=meta(n),ex=m.list.find(x=>x.id===tx),el=document.getElementById('nx-'+tx);if(ex&&el)el.textContent=nxText(ex,m,L);const row=e.target.closest('.ex');if(row&&ex)row.classList.toggle('on',!!effR(ex,L))}
