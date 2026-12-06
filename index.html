@@ -83,6 +83,7 @@ nav button.on{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
 .chg li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
 .chg li:first-child{border-top:0}
 .chg b{font-family:Rubik;white-space:nowrap}.chg .up{color:#1f8a5b}.chg .dn{color:var(--acc)}
+.txt{width:100%;margin-top:8px}.nx{font-size:13px;color:#1f8a5b;margin-top:4px;font-weight:500}.fcs summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.fcs .day{padding:0 12px}
 </style>
 </head>
 <body>
@@ -117,6 +118,8 @@ const X={
  flp:{n:'Tuck front lever pulls',s:4,b:5,u:'r',cap:10,tip:'מתלייה מושכים לטאק פרונט עם ידיים ישרות',pic:'fl0'},
  lr:{n:'הרמות רגליים ישרות בתלייה',s:3,b:8,u:'r',cap:15,tip:'רגליים עד גובה המותניים לפחות',pic:'legs'},
  tr:{n:'טאק חתירות',s:3,b:5,u:'r',cap:10,tip:'בתנוחת טאק פרונט, מושכים חזה למוט',pic:'fl0'},
+ sbd:{n:'מקבילים על מוט ישר',s:3,b:5,u:'r',cap:12,tip:'מעל המוט, ידיים ישרות, יורדים עד הבטן ודוחפים',pic:'sbd'},
+ mun:{n:'ירידות איטיות מעליית כוח',s:3,b:2,u:'r',cap:5,tip:'קופצים מעל המוט ויורדים לאט דרך המעבר',pic:'sbd'},
  tp:{n:'מקסימום מתח נקיות',u:'t',k:'חזרות',pic:'pull'},
  th:{n:'החזקת טאק פרונט',u:'t',k:'שניות',tip:'ברכיים לחזה, גב מקביל לרצפה',pic:'fl0'},
  ta:{n:'אדוונס טאק (רק אם טאק מעל 15 שנ׳)',u:'t',k:'שניות',pic:'fl1'}
@@ -129,11 +132,40 @@ const TEST=[['sp'],['tp'],['th'],['ta']];
 const NAMES={A:'כוח מתח',B:'פרונט לבר',C:'נפח'};
 const STEP={r:{e:2,o:1,f:-1},s:{e:5,o:2,f:-3},f:{e:2,o:1,f:-1},v:{e:1,o:0,f:-1}};
 const RT=[['e','קל'],['o','עמדתי'],['f','לא עמדתי']];
+const FN={pull:'מתח',mu:'עליות כוח',fl:'פרונט',push:'מקבילים',core:'בטן'};
+const FK={mu:['עליות כוח','עליית כוח','עליות כח','עליית כח','מאסל','מסל אפ','muscle'],pull:['מתח','משיכות'],fl:['פרונט','front'],push:['מקבילים','דחיפה','דיפס','חזה'],core:['בטן','ליבה','core']};
+let focusMsg='',focusOpen=false;
+function parseRt(x,t){if(!x)return null;const s=x.trim();if(!s)return null;
+ if(/לא (היה )?(קשה|קל)/.test(s))return'o';
+ const m=s.match(/\d+/);if(m&&!/סט/.test(s)){const v=+m[0];return v>=t+2?'e':v>=t?'o':'f'}
+ if(/קל|בקלות|ריחפתי|יכולתי עוד|נשאר לי כוח/.test(s))return'e';
+ if(/קשה/.test(s)&&/(עמדתי|השלמתי|סיימתי)/.test(s)&&!/לא (עמדתי|השלמתי|סיימתי)/.test(s))return'o';
+ if(/לא (עמדתי|הצלחתי|סיימתי|השלמתי|יכולתי)|קשה|נכשלתי|כבד|כאב|נשברתי/.test(s))return'f';
+ if(/עמדתי|בדיוק|בסדר|טוב|השלמתי|סיימתי|סבבה/.test(s))return'o';
+ return null}
+function effR(e,L){const r=L.rt?.[e.id];if(r)return r;if(e.u==='w'||e.u==='t')return null;return parseRt(L.txt?.[e.id],tgt(e.id,e.pct))}
+function nxText(e,m,L){const r=effR(e,L);if(!r||r==='d')return'';const lab={e:'קל',o:'עמדתי',f:'לא עמדתי'}[r];
+ if(m.deload)return lab+' · שבוע קל, היעד נשאר';
+ const nv=e.id==='vol'?Math.max(3,tgt('vol',e.pct)+STEP.v[r]):clamp(tgt(e.id)+STEP[e.u][r],mn(e.id),e.cap||99);
+ return (L.rt?.[e.id]?'':'הבנתי: '+lab+' · ')+'בפעם הבאה: '+nv+unit(e)}
+function focusAdj(list,type,ph){const F=S.focus||[],has=id=>list.some(e=>e.id===id),add=id=>{if(!has(id))list.push(Object.assign({id},X[id]))},inc=ids=>list.forEach(e=>{if(ids.includes(e.id))e.s++});
+ if(F.includes('pull'))inc(['slow','vol','exp','arc']);
+ if(F.includes('mu')&&type!=='B'){add('exp');add('sbd');if(type==='A')add('mun')}
+ if(F.includes('fl')){inc(['fl']);if(type==='B')add('flp')}
+ if(F.includes('push'))inc(['dip','dipm','dips','sbd']);
+ if(F.includes('core')){inc(['hol','hol2']);if(type==='C')add(ph===1?'kr':'lr')}
+ return list}
+function parseFocus(t){const F=new Set(S.focus||[]);let hit=false;
+ for(const k in FK)for(const w of FK[k]){const i=t.indexOf(w);if(i<0)continue;const pre=t.slice(Math.max(0,i-8),i);if(/פחות|בלי|תוריד/.test(pre))F.delete(k);else F.add(k);hit=true;break}
+ if(!hit&&/רגיל|תאפס|בלי דגש/.test(t)){F.clear();hit=true}
+ S.focus=[...F];return hit}
+function focusCard(){const F=S.focus||[];
+ return `<details class="card fcs"${focusOpen?' open':''}><summary><b>דגש באימונים:</b> ${F.length?F.map(k=>FN[k]).join(', '):'רגיל'}</summary><div class="days">${Object.keys(FN).map(k=>`<button class="day ${F.includes(k)?'on':''}" data-fc="${k}">${FN[k]}</button>`).join('')}</div><div class="row"><input id="focusTxt" placeholder="למשל: יותר דגש על מתח ועליות כוח" style="flex:1"><button class="btn small" data-act="focus">עדכן</button></div><p class="tip">כל דגש מוסיף בערך 5 דקות לאימון.</p>${focusMsg?`<p class="tip"><b>${esc(focusMsg)}</b></p>`:''}</details>`}
 
 const pad=n=>String(n).padStart(2,'0');
 const dk=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fresh=()=>({v:2,t:0,days:[0,2,4],max:null,level:0,log:{},extra:'',tgt:{},fs:{},gapFor:''});
+const fresh=()=>({v:2,t:0,days:[0,2,4],max:null,level:0,log:{},extra:'',tgt:{},fs:{},gapFor:'',focus:[]});
 let S=fresh(),tab='today',ref=null,timer=null,gapNote='';
 try{const l=JSON.parse(localStorage.getItem('fl-plan')||'null');if(l&&l.v)S=Object.assign(fresh(),l)}catch(e){}
 
@@ -147,7 +179,7 @@ function meta(n){
   const mk=a=>a.map(([id,s,pct])=>Object.assign({id},X[id],{s:s??X[id].s,pct}));
   if(n===1||n===TOTAL)return{n,type:'T',week:n===1?1:8,title:n===1?'מבחן פתיחה':'מבחן סיום',list:mk(TEST),deload:false};
   const type=['A','B','C'][(n-2)%3],week=Math.ceil(n/3),ph=week<=4?1:2,deload=week===4||week===8;
-  return{n,type,week,title:'אימון '+type+' · '+NAMES[type],list:mk(P[ph][type]),deload,ph};
+  return{n,type,week,title:'אימון '+type+' · '+NAMES[type],list:focusAdj(mk(P[ph][type]),type,ph),deload,ph};
 }
 const unit=e=>e.u==='s'||e.u==='f'?' שנ׳':(e.suf||'');
 function sr(e,m){
@@ -195,7 +227,8 @@ const PIC={
  hollow:`<line x1="6" y1="86" x2="114" y2="86" stroke-width="3" opacity=".35"/>`+PL('12,62 36,74 68,80 108,64')+HD(40,66),
  row:`<line x1="22" y1="38" x2="70" y2="38" stroke-width="4" opacity=".5"/><line x1="26" y1="38" x2="26" y2="88" stroke-width="3" opacity=".35"/><line x1="6" y1="88" x2="114" y2="88" stroke-width="3" opacity=".35"/>`+PL('46,38 38,48 50,54')+PL('50,54 82,68 110,84')+HD(42,52),
  knee:BAR(10)+PL('60,10 60,34 60,58 80,46 76,68')+HD(66,30),
- legs:BAR(10)+PL('60,10 60,34 60,58 98,56')+HD(66,30)
+ legs:BAR(10)+PL('60,10 60,34 60,58 98,56')+HD(66,30),
+ sbd:BAR(50,14,106)+PL('60,50 58,28')+PL('58,28 56,54 48,68 56,80')+HD(63,18)
 };
 function figFL(i){
   const P=[[70,36,56,26,68,24],[80,35,82,22,68,22],[82,35,82,23,70,23],[82,35,0,0,0,0],[82,35,0,0,0,0]][i];
@@ -236,12 +269,13 @@ function vToday(){
     return h+`<div class="card hero pop"><h2>האימון של היום הושלם</h2><p class="muted">${done} מתוך ${TOTAL} אימונים. האימון הבא: ${esc(nextDay())} · ${esc(m.title)}.</p><div class="bar"><i style="width:${done/TOTAL*100}%"></i></div><h3 style="margin-top:18px">מה השתנה ביעדים</h3>${changes(L)}${L===S.log[1]&&n===2?'<button class="btn" data-act="more">להמשיך לאימון A היום</button>':''}</div>`}
   if(!train)return h+`<div class="card hero"><h2>היום נחים</h2><p class="muted">השרירים גדלים במנוחה. האימון הבא: ${esc(nextDay())} · ${esc(m.title)}.</p><button class="btn ghost" data-act="extra">להתאמן היום בכל זאת</button></div>`;
   if(gapNote)h+=`<div class="note">${esc(gapNote)}</div>`;
-  const L=S.log[n]||{},c=m.list.filter(e=>L.rt?.[e.id]).length;
+  h+=focusCard();
+  const L=S.log[n]||{},c=m.list.filter(e=>effR(e,L)).length;
   h+=`<div class="card hero"><h2>${esc(m.title)}</h2><div class="muted" style="margin-top:6px">אימון ${n} מתוך ${TOTAL} · כ־30 דק׳ · ${c}/${m.list.length} תרגילים</div>${m.deload?'<span class="tag">שבוע קל: חצי נפח, היעדים לא משתנים</span>':''}${m.type==='T'?'<span class="tag">רשום תוצאות. לפיהן נקבעים היעדים שלך</span>':'<p class="tip" style="margin-top:8px">אחרי כל תרגיל תסמן: <b>קל</b> אם נשאר לך כוח, <b>עמדתי</b> אם השלמת את כל הסטים, <b>לא עמדתי</b> אם לא השלמת.</p>'}<div style="margin-top:6px">`;
   h+=m.list.map(e=>{const r=L.rt?.[e.id],v=L.val?.[e.id]??'',simple=e.u==='w'||e.u==='t';
     const btns=simple?`<button class="rb ${r==='d'?'on o':''}" data-rt="${e.id}" data-k="d">${r==='d'?'✓ ':''}עשיתי</button>`:RT.map(([k,t])=>`<button class="rb ${k} ${r===k?'on':''}" data-rt="${e.id}" data-k="${k}">${t}</button>`).join('');
     const inp=e.u==='t'?`<label class="res">${e.k}<input inputmode="decimal" data-val="${e.id}" value="${esc(v)}"></label>`:e.u==='f'?`<label class="res">כמה שניות החזקת (לא חובה)<input inputmode="decimal" data-val="${e.id}" value="${esc(v)}"></label>`:'';
-    return `<div class="ex ${r?'on':''}"><div class="pic">${pic(e.pic)}</div><div style="flex:1"><div class="exh"><div class="nm">${esc(exName(e))}</div><div class="sr">${esc(sr(e,m))}</div></div>${e.tip?`<div class="tip">${esc(e.tip)}</div>`:''}${inp}<div class="rate">${btns}</div></div></div>`}).join('');
+    return `<div class="ex ${effR(e,L)?'on':''}"><div class="pic">${pic(e.pic)}</div><div style="flex:1"><div class="exh"><div class="nm">${esc(exName(e))}</div><div class="sr">${esc(sr(e,m))}</div></div>${e.tip?`<div class="tip">${esc(e.tip)}</div>`:''}${inp}<div class="rate">${btns}</div>${simple?'':`<input class="txt" data-txt="${e.id}" placeholder="או כתוב איך היה: קל / קשה / עשיתי 4" value="${esc(L.txt?.[e.id]??'')}"><div class="nx" id="nx-${e.id}">${esc(nxText(e,m,L))}</div>`}</div></div>`}).join('');
   h+=`</div><label class="muted" for="note" style="display:block;margin-top:12px">הערות</label><textarea id="note" placeholder="איך הרגיש?">${esc(L.note||'')}</textarea><button class="btn" data-act="finish">סיימתי את האימון</button></div>`;
   return h;
 }
@@ -297,7 +331,7 @@ function finish(n){
     if(!isNaN(p))L.ch.push({name:'מקסימום מתח',from:'—',to:p,u:''});
   }else m.list.forEach(e=>{
     if(e.u==='w')return;const id=e.id,before=tgt(id,e.pct);L.tg[id]=before;
-    const r=L.rt[id];if(!r||r==='d')return;
+    const r=effR(e,L);if(!r||r==='d')return;
     S.fs[id]=r==='f'?(S.fs[id]||0)+1:0;
     if(m.deload)return;
     adapt(id,r,e.pct);const after=tgt(id,e.pct);
@@ -312,7 +346,9 @@ app.addEventListener('click',e=>{
   const n=cur();
   if(rb){const L=S.log[n]||(S.log[n]={});L.rt=L.rt||{};const id=rb.dataset.rt,k=rb.dataset.k;L.rt[id]=L.rt[id]===k?undefined:k;if(!L.rt[id])delete L.rt[id];save();const y=scrollY;render();scrollTo(0,y);return}
   if(d){const i=+d.dataset.day;S.days=S.days.includes(i)?S.days.filter(x=>x!==i):[...S.days,i].sort();save();render();return}
+  const fc=e.target.closest('[data-fc]');if(fc){const k=fc.dataset.fc,F=new Set(S.focus||[]);F.has(k)?F.delete(k):F.add(k);S.focus=[...F];focusOpen=true;focusMsg='';save();render();return}
   if(!a)return;const act=a.dataset.act;
+  if(act==='focus'){const t=document.getElementById('focusTxt').value;focusOpen=true;focusMsg=parseFocus(t)?'עודכן: '+((S.focus||[]).map(k=>FN[k]).join(', ')||'רגיל'):'לא הבנתי. נסה מילים כמו מתח, עליות כוח, פרונט, מקבילים, בטן';save();render();return}
   if(act==='extra'){S.extra=today();checkGap();save();render()}
   if(act==='lvup'){S.level=Math.min(4,S.level+1);S.tgt.fl=5;S.fs.fl=0;save();render()}
   if(act==='more'){S.more=n;save();render()}
@@ -326,6 +362,7 @@ app.addEventListener('input',e=>{
   const v=e.target.dataset?.val;const L=S.log[n]||(S.log[n]={});L.val=L.val||{};
   if(v!==undefined){L.val[v]=e.target.value;save()}
   if(e.target.id==='note'){L.note=e.target.value;save()}
+  const tx=e.target.dataset?.txt;if(tx!==undefined){L.txt=L.txt||{};L.txt[tx]=e.target.value;save();const m=meta(n),ex=m.list.find(x=>x.id===tx),el=document.getElementById('nx-'+tx);if(ex&&el)el.textContent=nxText(ex,m,L);const row=e.target.closest('.ex');if(row&&ex)row.classList.toggle('on',!!effR(ex,L))}
 });
 app.addEventListener('change',e=>{if(e.target.id==='lvl'){S.level=+e.target.value;save()}});
 document.getElementById('no').onclick=()=>document.getElementById('dlg').classList.remove('open');
