@@ -120,6 +120,10 @@ const X={
  tr:{n:'טאק חתירות',s:3,b:5,u:'r',cap:10,tip:'בתנוחת טאק פרונט, מושכים חזה למוט',pic:'fl0'},
  sbd:{n:'מקבילים על מוט ישר',s:3,b:5,u:'r',cap:12,tip:'מעל המוט, ידיים ישרות, יורדים עד הבטן ודוחפים',pic:'sbd'},
  mun:{n:'ירידות איטיות מעליית כוח',s:3,b:2,u:'r',cap:5,tip:'קופצים מעל המוט ויורדים לאט דרך המעבר',pic:'sbd'},
+ muc:{n:'עליות כוח נקיות',s:4,b:2,u:'r',cap:8,tip:'בלי בעיטות, 2–3 דק׳ מנוחה בין סטים',pic:'sbd'},
+ emom:{n:'EMOM עליות כוח, 8 דקות',s:8,b:1,u:'r',cap:3,tip:'בתחילת כל דקה עושים את מספר העליות ונחים עד הדקה הבאה',pic:'sbd'},
+ hpull:{n:'מתח גבוה עד הבטן',s:3,b:4,u:'r',cap:8,tip:'מושכים חזק ומהר עד שהמוט נוגע בבטן',pic:'pull'},
+ sbdn:{n:'מקבילים על מוט ישר, ירידה איטית',s:3,b:5,u:'r',cap:10,tip:'3 שנ׳ ירידה',pic:'sbd'},
  tp:{n:'מקסימום מתח נקיות',u:'t',k:'חזרות',pic:'pull'},
  th:{n:'החזקת טאק פרונט',u:'t',k:'שניות',tip:'ברכיים לחזה, גב מקביל לרצפה',pic:'fl0'},
  ta:{n:'אדוונס טאק (רק אם טאק מעל 15 שנ׳)',u:'t',k:'שניות',pic:'fl1'}
@@ -132,7 +136,7 @@ const TEST=[['sp'],['tp'],['th'],['ta']];
 const NAMES={A:'כוח מתח',B:'פרונט לבר',C:'נפח'};
 const STEP={r:{e:2,o:1,f:-1},s:{e:5,o:2,f:-3},f:{e:2,o:1,f:-1},v:{e:1,o:0,f:-1}};
 const RT=[['e','קל'],['o','עמדתי'],['f','לא עמדתי']];
-const FN={pull:'מתח',mu:'עליות כוח',fl:'פרונט',push:'מקבילים',core:'בטן'};
+const FN={pull:'מתח',mu:'עליות כוח',mu2:'עליות כוח (מתקדם)',fl:'פרונט',push:'מקבילים',core:'בטן'};
 const FK={mu:['עליות כוח','עליית כוח','עליות כח','עליית כח','מאסל','מסל אפ','muscle'],pull:['מתח','משיכות'],fl:['פרונט','front'],push:['מקבילים','דחיפה','דיפס','חזה'],core:['בטן','ליבה','core']};
 let focusMsg='',focusOpen=false;
 function parseRt(x,t){if(!x)return null;const s=x.trim();if(!s)return null;
@@ -151,12 +155,13 @@ function nxText(e,m,L){const r=effR(e,L);if(!r||r==='d')return'';const lab={e:'�
 function focusAdj(list,type,ph){const F=S.focus||[],has=id=>list.some(e=>e.id===id),add=id=>{if(!has(id))list.push(Object.assign({id},X[id]))},inc=ids=>list.forEach(e=>{if(ids.includes(e.id))e.s++});
  if(F.includes('pull'))inc(['slow','vol','exp','arc']);
  if(F.includes('mu')&&type!=='B'){add('exp');add('sbd');if(type==='A')add('mun')}
+ if(F.includes('mu2')){if(type==='A'){add('muc');add('hpull')}if(type==='C'){add('emom');add('sbdn')}}
  if(F.includes('fl')){inc(['fl']);if(type==='B')add('flp')}
  if(F.includes('push'))inc(['dip','dipm','dips','sbd']);
  if(F.includes('core')){inc(['hol','hol2']);if(type==='C')add(ph===1?'kr':'lr')}
  return list}
 function parseFocus(t){const F=new Set(S.focus||[]);let hit=false;
- for(const k in FK)for(const w of FK[k]){const i=t.indexOf(w);if(i<0)continue;const pre=t.slice(Math.max(0,i-8),i);if(/פחות|בלי|תוריד/.test(pre))F.delete(k);else F.add(k);hit=true;break}
+ for(const k in FK)for(const w of FK[k]){const i=t.indexOf(w);if(i<0)continue;const pre=t.slice(Math.max(0,i-8),i);if(/פחות|בלי|תוריד/.test(pre)){F.delete(k);if(k==='mu')F.delete('mu2')}else if(k==='mu'&&/מצליח|יכול|עושה|כבר|מתקדם/.test(t)){F.add('mu2');F.delete('mu');const ns=t.match(/\d+/g);if(ns)S.tgt.muc=clamp(Math.round(Math.max(...ns.map(Number))*.6),1,6)}else{F.add(k);if(k==='mu')F.delete('mu2')}hit=true;break}
  if(!hit&&/רגיל|תאפס|בלי דגש/.test(t)){F.clear();hit=true}
  S.focus=[...F];return hit}
 function focusCard(){const F=S.focus||[];
@@ -293,7 +298,7 @@ function vProg(){
   r+=`<div class="card"><div style="display:flex;justify-content:space-between"><h3>${done} מתוך ${TOTAL} אימונים</h3><span class="wk">${Math.round(done/TOTAL*100)}%</span></div><div class="bar"><i style="width:${done/TOTAL*100}%"></i></div></div>`;
   r+=`<div class="card stats"><div class="stat"><b>${S.max??'—'}</b><span>מקס׳ מתח</span></div><div class="stat"><b>${best??'—'}</b><span>החזקה הכי טובה (שנ׳)</span></div><div class="stat"><b>${S.level+1}/5</b><span>דרגת פרונט</span></div></div>`;
   r+=`<div class="card"><h3>הדרך לפרונט מלא</h3><div class="ladder">${LEVELS.map((l,i)=>`<div class="lv ${i===S.level?'cur':i<S.level?'past':''}">${figFL(i)}${l}</div>`).join('')}</div></div>`;
-  const ids=['fl','slow','dip','hol','hang','row','kr','dipm','exp','arc','dips','hol2','flp','lr','tr'].filter(id=>S.tgt[id]!==undefined);
+  const ids=['muc','emom','hpull','sbdn','sbd','mun','fl','slow','dip','hol','hang','row','kr','dipm','exp','arc','dips','hol2','flp','lr','tr'].filter(id=>S.tgt[id]!==undefined);
   r+=`<div class="card"><h3>היעדים שלך עכשיו</h3>${ids.length?'<ul class="chg">'+ids.map(id=>{const e=Object.assign({id},X[id]);return `<li><span>${esc(exName(e))}</span><b>${S.tgt[id]}${esc(unit(e))}</b></li>`}).join('')+`<li><span>מתח נפח</span><b>${S.tgt.vol>0?'+':''}${S.tgt.vol||0} מהבסיס</b></li></ul>`:'<p class="muted">היעדים מתעדכנים אחרי כל אימון שתסמן בו.</p>'}</div>`;
   r+=`<div class="card"><h3>שניות בפרונט לאורך התוכנית</h3>${h.length<2?'<p class="muted">הגרף יופיע אחרי שני אימונים עם פרונט.</p>':'<div class="fig"><svg id="ch"></svg></div>'}</div>`;
   const items=[];for(let n=TOTAL;n>=1;n--){const l=S.log[n];if(!l?.fin)continue;const m=meta(n);
@@ -346,7 +351,7 @@ app.addEventListener('click',e=>{
   const n=cur();
   if(rb){const L=S.log[n]||(S.log[n]={});L.rt=L.rt||{};const id=rb.dataset.rt,k=rb.dataset.k;L.rt[id]=L.rt[id]===k?undefined:k;if(!L.rt[id])delete L.rt[id];save();const y=scrollY;render();scrollTo(0,y);return}
   if(d){const i=+d.dataset.day;S.days=S.days.includes(i)?S.days.filter(x=>x!==i):[...S.days,i].sort();save();render();return}
-  const fc=e.target.closest('[data-fc]');if(fc){const k=fc.dataset.fc,F=new Set(S.focus||[]);F.has(k)?F.delete(k):F.add(k);S.focus=[...F];focusOpen=true;focusMsg='';save();render();return}
+  const fc=e.target.closest('[data-fc]');if(fc){const k=fc.dataset.fc,F=new Set(S.focus||[]);F.has(k)?F.delete(k):F.add(k);if(F.has(k)&&k==='mu')F.delete('mu2');if(F.has(k)&&k==='mu2')F.delete('mu');S.focus=[...F];focusOpen=true;focusMsg='';save();render();return}
   if(!a)return;const act=a.dataset.act;
   if(act==='focus'){const t=document.getElementById('focusTxt').value;focusOpen=true;focusMsg=parseFocus(t)?'עודכן: '+((S.focus||[]).map(k=>FN[k]).join(', ')||'רגיל'):'לא הבנתי. נסה מילים כמו מתח, עליות כוח, פרונט, מקבילים, בטן';save();render();return}
   if(act==='extra'){S.extra=today();checkGap();save();render()}
