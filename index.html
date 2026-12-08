@@ -171,7 +171,8 @@ function buildS(type,ph){
   const put=(e,n)=>{const add=Math.min(n,Math.floor(left/M[e.id]+1e-9));if(add>0){take.set(e,(take.get(e)||0)+add);left-=add*M[e.id]}};
   keys.forEach(e=>put(e,Math.min(e.s,e.id==='emom'?6:3)));
   keys.forEach(e=>put(e,e.s-(take.get(e)||0)));
-  all.filter(e=>!keys.includes(e)).sort((a,b)=>b.sc-a.sc).forEach(e=>{const m=M[e.id];if(e.s*m<=left)put(e,e.s);else if(Math.floor(left/m)>=2)put(e,Math.floor(left/m))});
+  const PG=['slow','exp','arc','vol','hpull','muc','emom','mun'],pc=()=>[...take.keys()].filter(e=>PG.includes(e.id)).length;
+  all.filter(e=>!keys.includes(e)).sort((a,b)=>b.sc-a.sc).forEach(e=>{if(PG.includes(e.id)&&pc()>=2)return;const m=M[e.id];if(e.s*m<=left)put(e,e.s);else if(Math.floor(left/m)>=2)put(e,Math.floor(left/m))});
   const out=[mkE('sp',null,null,1),...[...take].map(([e,n])=>Object.assign(e,{s:n})).sort((a,b)=>O[a.id]-O[b.id])];out.dropped=all.filter(e=>e.base&&!take.has(e)).map(e=>e.n);return out;
 }
 function parseFocus(t){const F=new Set(S.focus||[]);let hit=false;
