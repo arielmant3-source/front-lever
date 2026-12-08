@@ -172,14 +172,15 @@ function buildS(type,ph){
   keys.forEach(e=>put(e,Math.min(e.s,e.id==='emom'?6:3)));
   keys.forEach(e=>put(e,e.s-(take.get(e)||0)));
   all.filter(e=>!keys.includes(e)).sort((a,b)=>b.sc-a.sc).forEach(e=>{const m=M[e.id];if(e.s*m<=left)put(e,e.s);else if(Math.floor(left/m)>=2)put(e,Math.floor(left/m))});
-  return [mkE('sp',null,null,1),...[...take].map(([e,n])=>Object.assign(e,{s:n})).sort((a,b)=>O[a.id]-O[b.id])];
+  const out=[mkE('sp',null,null,1),...[...take].map(([e,n])=>Object.assign(e,{s:n})).sort((a,b)=>O[a.id]-O[b.id])];out.dropped=all.filter(e=>e.base&&!take.has(e)).map(e=>e.n);return out;
 }
 function parseFocus(t){const F=new Set(S.focus||[]);let hit=false;
  for(const k in FK)for(const w of FK[k]){const i=t.indexOf(w);if(i<0)continue;const pre=t.slice(Math.max(0,i-8),i);if(/פחות|בלי|תוריד/.test(pre)){F.delete(k);if(k==='mu')F.delete('mu2')}else if(k==='mu'&&/מצליח|יכול|עושה|כבר|מתקדם/.test(t)){F.add('mu2');F.delete('mu');const ns=t.match(/\d+/g);if(ns)S.tgt.muc=clamp(Math.round(Math.max(...ns.map(Number))*.6),1,6)}else{F.add(k);if(k==='mu')F.delete('mu2')}hit=true;break}
  if(!hit&&/רגיל|תאפס|בלי דגש/.test(t)){F.clear();hit=true}
  S.focus=[...F];return hit}
-function focusCard(){const F=S.focus||[];
- return `<details class="card fcs"${focusOpen?' open':''}><summary><b>דגש באימונים:</b> ${F.length?F.map(k=>FN[k]).join(', '):'רגיל'}</summary><div class="days">${Object.keys(FN).map(k=>`<button class="day ${F.includes(k)?'on':''}" data-fc="${k}">${FN[k]}</button>`).join('')}</div><div class="row"><input id="focusTxt" placeholder="למשל: יותר דגש על מתח ועליות כוח" style="flex:1"><button class="btn small" data-act="focus">עדכן</button></div><p class="tip">הדגשים לא מאריכים את האימון. הוא נבנה מחדש כך שייכנס ל־${S.mins||30} דק׳: מה שבדגש מקבל עדיפות, והשאר מתקצר או יורד.</p>${focusMsg?`<p class="tip"><b>${esc(focusMsg)}</b></p>`:''}</details>`}
+function recText(F,mins,m){let r='';if(F.length>=4&&mins<45)r=`<div class="note" style="margin:10px 0 0">בחרת ${F.length} דגשים ל־${mins} דק׳. זה עובד, אבל כל דגש מקבל מעט סטים ותתקדם לאט יותר בכל אחד. ההמלצה שלי: 45 דק׳, או עד 3 דגשים. <button class="btn small" data-mins="45" style="margin-top:8px">עבור ל־45 דק׳</button></div>`;else if(F.length===3&&mins===30)r='<p class="tip">3 דגשים ב־30 דק׳ זה בדיוק הגבול. אם תוסיף עוד, עדיף לעבור ל־45 דק׳.</p>';if(m&&m.dropped&&m.dropped.length)r+=`<p class="tip">ירד היום כדי להיכנס בזמן: ${esc(m.dropped.join(', '))}</p>`;return r}
+function focusCard(m){const F=S.focus||[],mins=S.mins||30;
+ return `<details class="card fcs"${focusOpen||!F.length?' open':''}><summary><b>דגש באימונים:</b> ${F.length?F.map(k=>FN[k]).join(', '):'רגיל'}</summary><div class="days">${Object.keys(FN).map(k=>`<button class="day ${F.includes(k)?'on':''}" data-fc="${k}">${FN[k]}</button>`).join('')}</div><div class="row"><input id="focusTxt" placeholder="למשל: יותר דגש על מתח ועליות כוח" style="flex:1"><button class="btn small" data-act="focus">עדכן</button></div><p class="tip">הדגשים לא מאריכים את האימון. הוא נבנה מחדש כך שייכנס ל־${S.mins||30} דק׳: מה שבדגש מקבל עדיפות, והשאר מתקצר או יורד.</p>${recText(F,mins,m)}${focusMsg?`<p class="tip"><b>${esc(focusMsg)}</b></p>`:''}</details>`}
 
 const pad=n=>String(n).padStart(2,'0');
 const dk=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -198,7 +199,7 @@ function meta(n){
   const mk=a=>a.map(([id,s,pct])=>Object.assign({id},X[id],{s:s??X[id].s,pct}));
   if(n===1||n===TOTAL)return{n,type:'T',week:n===1?1:8,title:n===1?'מבחן פתיחה':'מבחן סיום',list:mk(TEST),deload:false};
   const type=['A','B','C'][(n-2)%3],week=Math.ceil(n/3),ph=week<=4?1:2,deload=week===4||week===8;
-  return{n,type,week,title:'אימון '+type+' · '+NAMES[type],list:buildS(type,ph),deload,ph};
+  const L2=buildS(type,ph);return{n,type,week,title:'אימון '+type+' · '+NAMES[type],list:L2,dropped:L2.dropped,deload,ph};
 }
 const unit=e=>e.u==='s'||e.u==='f'?' שנ׳':(e.suf||'');
 function sr(e,m){
@@ -290,7 +291,7 @@ function vToday(){
     return h+`<div class="card hero pop"><h2>האימון של היום הושלם</h2><p class="muted">${done} מתוך ${TOTAL} אימונים. האימון הבא: ${esc(nextDay())} · ${esc(m.title)}.</p><div class="bar"><i style="width:${done/TOTAL*100}%"></i></div><h3 style="margin-top:18px">מה השתנה ביעדים</h3>${changes(L)}${L===S.log[1]&&n===2?'<button class="btn" data-act="more">להמשיך לאימון A היום</button>':''}</div>`}
   if(!train)return h+`<div class="card hero"><h2>היום נחים</h2><p class="muted">השרירים גדלים במנוחה. האימון הבא: ${esc(nextDay())} · ${esc(m.title)}.</p><button class="btn ghost" data-act="extra">להתאמן היום בכל זאת</button></div>`;
   if(gapNote)h+=`<div class="note">${esc(gapNote)}</div>`;
-  h+=focusCard();
+  h+=focusCard(m);
   if(S.log[n]&&!S.log[n].fin&&S.log[n].day!==today()){S.log[n]={};save()}
   const L=S.log[n]||{},c=m.list.filter(e=>effR(e,L)).length;
   h+=`<div class="card hero"><h2>${esc(m.title)}</h2><div class="muted" style="margin-top:6px">אימון ${n} מתוך ${TOTAL} · כ־${S.mins||30} דק׳ · ${c}/${m.list.length} תרגילים</div>${m.deload?'<span class="tag">שבוע קל: חצי נפח, היעדים לא משתנים</span>':''}${m.type==='T'?'<span class="tag">רשום תוצאות. לפיהן נקבעים היעדים שלך</span>':'<p class="tip" style="margin-top:8px">אחרי כל תרגיל תסמן: <b>קל</b> אם נשאר לך כוח, <b>עמדתי</b> אם השלמת את כל הסטים, <b>לא עמדתי</b> אם לא השלמת.</p>'}<div style="margin-top:6px">`;
@@ -369,7 +370,7 @@ app.addEventListener('click',e=>{
   const n=cur();
   if(rb){const L=S.log[n]||(S.log[n]={});L.day=today();L.rt=L.rt||{};const id=rb.dataset.rt,k=rb.dataset.k;L.rt[id]=L.rt[id]===k?undefined:k;if(!L.rt[id])delete L.rt[id];save();const y=scrollY;render();scrollTo(0,y);return}
   if(d){const i=+d.dataset.day;S.days=S.days.includes(i)?S.days.filter(x=>x!==i):[...S.days,i].sort();save();render();return}
-  const mb=e.target.closest('[data-mins]');if(mb){S.mins=+mb.dataset.mins;save();render();return}
+  const mb=e.target.closest('[data-mins]');if(mb){S.mins=+mb.dataset.mins;focusOpen=tab==='today';save();render();return}
   const fc=e.target.closest('[data-fc]');if(fc){const k=fc.dataset.fc,F=new Set(S.focus||[]);F.has(k)?F.delete(k):F.add(k);if(F.has(k)&&k==='mu')F.delete('mu2');if(F.has(k)&&k==='mu2')F.delete('mu');S.focus=[...F];focusOpen=true;focusMsg='';save();render();return}
   if(!a)return;const act=a.dataset.act;
   if(act==='focus'){const t=document.getElementById('focusTxt').value;focusOpen=true;focusMsg=parseFocus(t)?'עודכן: '+((S.focus||[]).map(k=>FN[k]).join(', ')||'רגיל'):'לא הבנתי. נסה מילים כמו מתח, עליות כוח, פרונט, מקבילים, בטן';save();render();return}
